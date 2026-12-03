@@ -4,14 +4,12 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Inicializar Base de Datos
-  await window.appDB.init();
-
   // Estado reactivo de la aplicación
   const state = {
     currentView: 'catalog',
     products: [],
     categories: [],
+    loadError: '',
     catalogFilterCat: 'all',
     catalogSearchQuery: '',
     inventoryFilterCat: 'all',
@@ -427,13 +425,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 4. Renderizar tarjetas de producto
     if (filtered.length === 0) {
-      dom.catalogGrid.innerHTML = `
-        <div style="grid-column: 1/-1; text-align: center; padding: 4rem 1rem; color: var(--text-muted);">
-          <div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
-          <h3>No se encontraron productos</h3>
-          <p>Intenta con otra palabra clave o categoría.</p>
-        </div>
-      `;
+      dom.catalogGrid.innerHTML = state.loadError
+        ? `
+          <div style="grid-column: 1/-1; text-align: center; padding: 4rem 1rem; color: var(--text-muted);">
+            <h3>No se pudo conectar con el servidor</h3>
+            <p>Inicie el backend con <code>npm start</code> y compruebe la conexión a PostgreSQL.</p>
+            <button class="btn-primary" id="retryCatalogLoad">Reintentar</button>
+          </div>
+        `
+        : `
+          <div style="grid-column: 1/-1; text-align: center; padding: 4rem 1rem; color: var(--text-muted);">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
+            <h3>No se encontraron productos</h3>
+            <p>Intenta con otra palabra clave o categoría.</p>
+          </div>
+        `;
       return;
     }
 
@@ -515,6 +521,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   dom.catalogSearchInput.addEventListener('input', (e) => {
     state.catalogSearchQuery = e.target.value;
     renderCatalog();
+  });
+
+  async function connectAndRefresh() {
+    try {
+      await window.appDB.init();
+      state.loadError = '';
+      await refreshData();
+    } catch (error) {
+      state.loadError = error.message;
+      renderCatalog();
+      showToast(`No se pudo cargar el catálogo: ${error.message}`, 'error');
+    }
+  }
+
+  dom.catalogGrid.addEventListener('click', (event) => {
+    if (event.target.closest('#retryCatalogLoad')) connectAndRefresh();
   });
 
   // Modal de Detalle de Producto
@@ -1445,6 +1467,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       .replace(/'/g, '&#039;');
   }
 
-  // Carga inicial
-  await refreshData();
+  // Carga inicial después de registrar los eventos para que un servidor caído
+  // no deje la interfaz sin respuesta.
+  await connectAndRefresh();
 });
