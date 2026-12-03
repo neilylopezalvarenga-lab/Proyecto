@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StockMaster Pro - Catálogo, Inventario y Facturación</title>
+  <meta name="description" content="Sistema integral para gestión de inventario, facturación de ventas y catálogo público para clientes.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- =================================================================
+       BARRA SUPERIOR / ENCABEZADO
+       ================================================================= -->
+  <header class="header no-print">
+    <div class="header-container">
+      <!-- Logo y Nombre de Marca -->
+      <div class="logo-container" id="brandLogoBtn">
+        <div class="logo-badge">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m7.5 4.27 9 5.15"></path>
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+            <path d="m3.3 7 8.7 5 8.7-5"></path>
+            <path d="M12 22V12"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 id="brandTitle">StockMaster <span style="color: #38bdf8; font-weight: 400;">Pro</span></h1>
+          <span class="brand-tagline" id="brandSubtitle">Catálogo y Gestión Comercial</span>
+        </div>
+      </div>
+
+      <!-- Pestañas de Navegación -->
+      <nav class="nav-tabs">
+        <button class="nav-tab-btn active" id="tabCatalog" data-view="catalog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="7" height="7" x="3" y="3" rx="1"></rect>
+            <rect width="7" height="7" x="14" y="3" rx="1"></rect>
+            <rect width="7" height="7" x="14" y="14" rx="1"></rect>
+            <rect width="7" height="7" x="3" y="14" rx="1"></rect>
+          </svg>
+          Catálogo Clientes
+        </button>
+
+        <button class="nav-tab-btn" id="tabInventory" data-view="inventory">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+            <polyline points="3.29 7 12 12 20.71 7"></polyline>
+            <line x1="12" y1="22" x2="12" y2="12"></line>
+          </svg>
+          Inventario
+          <span class="badge-lock" id="lockIconInv">🔒</span>
+        </button>
+
+        <button class="nav-tab-btn" id="tabBilling" data-view="billing">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          Facturación
+          <span class="badge-lock" id="lockIconBill">🔒</span>
+        </button>
+
+        <button class="nav-tab-btn" id="tabInvoices" data-view="invoices">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Historial Facturas
+          <span class="badge-lock" id="lockIconHist">🔒</span>
+        </button>
+      </nav>
+
+      <!-- Área de Usuario y Carrito de Cotización -->
+      <div class="user-area">
+        <!-- Carrito de Cotización de Clientes -->
+        <button class="client-cart-indicator" id="clientCartBtn" title="Ver cotización de productos">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="8" cy="21" r="1"></circle>
+            <circle cx="19" cy="21" r="1"></circle>
+            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+          </svg>
+          <span>Cotizar</span>
+          <span class="cart-count" id="cartCountBadge">0</span>
+        </button>
+
+        <!-- Estado de Autenticación -->
+        <div id="authArea">
+          <!-- Se inyecta dinámicamente: Botón de acceso o perfil de administrador -->
+          <button class="auth-status-btn btn-login" id="headerLoginBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            Acceso administrador
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =================================================================
+       CONTENIDO PRINCIPAL
+       ================================================================= -->
+  <main class="main-container no-print">
+
+    <!-- -------------------------------------------------------------
+         VISTA 1: CATÁLOGO PÚBLICO (ACCESIBLE PARA CLIENTES)
+         ------------------------------------------------------------- -->
+    <section class="view-section active" id="viewCatalog">
+      <!-- Banner Hero -->
+      <div class="catalog-hero">
+        <div class="hero-content">
+          <h2>Catálogo Oficial de Productos</h2>
+          <p>Explora nuestras mejores ofertas, tecnología y artículos disponibles en inventario con garantía directa y entrega inmediata.</p>
+        </div>
+        <div class="hero-badges">
+          <div class="hero-badge-item">
+            <span class="num" id="catalogTotalCount">0</span>
+            <span class="lbl">Artículos en Catálogo</span>
+          </div>
+          <div class="hero-badge-item">
+            <span class="num" style="color: #34d399;" id="catalogAvailableCount">0</span>
+            <span class="lbl">Con Stock Inmediato</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros y Búsqueda -->
+      <div class="catalog-toolbar">
+        <div class="search-box-wrapper">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="catalogSearchInput" class="search-input" placeholder="Buscar por nombre, código o descripción...">
+        </div>
+
+        <!-- Chips de Categoría -->
+        <div class="category-chips" id="catalogCategoryChips">
+          <button class="chip-btn active" data-cat="all">Todas las Categorías</button>
+          <!-- Se llenan dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Cuadrícula de Productos -->
+      <div class="products-grid" id="catalogProductsGrid">
+        <!-- Renderizado dinámico de tarjetas -->
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------
+         VISTA 2: GESTIÓN DE INVENTARIO (PROTEGIDA - SOLO NLOPEZ)
+         ------------------------------------------------------------- -->
+    <section class="view-section" id="viewInventory">
+      <div class="admin-header-row">
+        <div class="admin-title-group">
+          <h2>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <polyline points="3.29 7 12 12 20.71 7"></polyline>
+              <line x1="12" y1="22" x2="12" y2="12"></line>
+            </svg>
+            Control de Inventario
+          </h2>
+          <p>Módulo exclusivo para el administrador. Agrega, edita y gestiona stock de productos con fotos.</p>
+        </div>
+        <div class="admin-actions-group">
+          <button class="btn-secondary" id="btnExportData" title="Descargar copia de seguridad en JSON">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Exportar Datos
+          </button>
+          <button class="btn-primary" id="btnNewProduct">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Nuevo Producto
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjetas KPI de Métricas -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon blue">📦</div>
+          <div class="kpi-info">
+            <h4>Total Productos</h4>
+            <div class="kpi-value" id="kpiTotalProducts">0</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon green">💰</div>
+          <div class="kpi-info">
+            <h4>Valor Inventario</h4>
+            <div class="kpi-value" id="kpiTotalValue">$0.00</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon amber">⚠️</div>
+          <div class="kpi-info">
+            <h4>Bajo Stock</h4>
+            <div class="kpi-value" id="kpiLowStock">0</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon purple">🏷️</div>
+          <div class="kpi-info">
+            <h4>Categorías</h4>
+            <div class="kpi-value" id="kpiTotalCats">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros del Inventario -->
+      <div class="catalog-toolbar">
+        <div class="search-box-wrapper">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="inventorySearchInput" class="search-input" placeholder="Buscar en inventario por código, nombre...">
+        </div>
+        <div class="category-chips" id="inventoryCategoryChips">
+          <!-- Filtros de categoría para inventario -->
+        </div>
+      </div>
+
+      <!-- Tabla de Productos -->
+      <div class="table-container">
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Código / SKU</th>
+              <th>Categoría</th>
+              <th>P. Compra</th>
+              <th>P. Venta</th>
+              <th>Margen</th>
+              <th>Stock Actual</th>
+              <th>Estado</th>
+              <th style="text-align: right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody">
+            <!-- Renderizado dinámico de filas -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------
+         VISTA 3: FACTURACIÓN Y PUNTO DE VENTA (PROTEGIDA - SOLO NLOPEZ)
+         ------------------------------------------------------------- -->
+    <section class="view-section" id="viewBilling">
+      <div class="admin-header-row">
+        <div class="admin-title-group">
+          <h2>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            Emisión de Facturas de Venta
+          </h2>
+          <p>Módulo exclusivo para el administrador. Selecciona productos, calcula totales y descuenta inventario automáticamente.</p>
+        </div>
+        <div class="admin-actions-group">
+          <button class="btn-secondary" id="btnResetBilling">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+              <path d="M3 21v-5h5"></path>
+            </svg>
+            Limpiar Factura
+          </button>
+        </div>
+      </div>
+
+      <div class="billing-grid">
+        <!-- Panel Izquierdo: Datos de Factura y Selección de Productos -->
+        <div class="pos-panel">
+          <div class="panel-title">
+            <span>Información del Cliente y Comprobante</span>
+            <span style="font-size: 0.85rem; color: #38bdf8;" id="posInvoiceNumber">FAC-00001</span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="invCustomerName">Nombre del Cliente *</label>
+              <input type="text" id="invCustomerName" class="form-control" placeholder="Ej. Juan Pérez" required>
+            </div>
+            <div class="form-group">
+              <label for="invCustomerId">Cédula / RUC / Identificación</label>
+              <input type="text" id="invCustomerId" class="form-control" placeholder="Ingrese la identificación del cliente">
+            </div>
+            <div class="form-group">
+              <label for="invCustomerPhone">Teléfono / WhatsApp</label>
+              <input type="text" id="invCustomerPhone" class="form-control" placeholder="Ej. 8888-9999">
+            </div>
+            <div class="form-group">
+              <label for="invPaymentMethod">Método de Pago</label>
+              <select id="invPaymentMethod" class="form-control">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Tarjeta">Tarjeta de Crédito / Débito</option>
+                <option value="Transferencia">Transferencia Bancaria</option>
+                <option value="Crédito">Crédito / Por Cobrar</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Buscador Rápido de Productos para Factura -->
+          <div class="form-group invoice-product-selector">
+            <label for="posSearchProduct">Añadir Producto a la Factura (Buscar por Nombre o Código)</label>
+            <div class="search-box-wrapper" style="max-width: 100%;">
+              <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="posSearchProduct" class="search-input" placeholder="Escribe para buscar y presiona Enter o haz clic...">
+            </div>
+            <!-- Lista desplegable de coincidencias -->
+            <div class="invoice-search-results" id="posSearchResults"></div>
+          </div>
+
+          <!-- Tabla de Artículos Seleccionados -->
+          <div>
+            <table class="invoice-items-table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th style="width: 80px; text-align: center;">Cant.</th>
+                  <th style="width: 100px; text-align: right;">P. Unit.</th>
+                  <th style="width: 110px; text-align: right;">Subtotal</th>
+                  <th style="width: 40px; text-align: center;"></th>
+                </tr>
+              </thead>
+              <tbody id="posItemsTableBody">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-dim); padding: 2rem;">
+                    No hay productos agregados a la factura aún.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel Derecho: Resumen, Totales y Finalización -->
+        <div class="pos-panel" style="justify-content: space-between;">
+          <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <div class="panel-title">
+              <span>Resumen de Cobro</span>
+              <span id="posItemsCountBadge" style="font-size: 0.8rem; background: rgba(99,102,241,0.2); color: #a5b4fc; padding: 0.2rem 0.6rem; border-radius: 99px;">0 artículos</span>
+            </div>
+
+            <div class="invoice-totals-box">
+              <div class="total-row">
+                <span>Subtotal Bruto</span>
+                <span id="posSubtotal">$0.00</span>
+              </div>
+              <div class="total-row">
+                <span>Descuento (%)</span>
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                  <input type="number" id="posDiscountPercent" class="form-control" style="width: 70px; padding: 0.25rem 0.5rem; text-align: right;" value="0" min="0" max="100">
+                  <span id="posDiscountAmount">-$0.00</span>
+                </div>
+              </div>
+              <div class="total-row">
+                <span>IVA / Impuesto (<span id="posTaxLabel">15</span>%)</span>
+                <span id="posTaxAmount">$0.00</span>
+              </div>
+              <div class="total-row grand-total">
+                <span>TOTAL FACTURA</span>
+                <span id="posGrandTotal">$0.00</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="posNotes">Notas u Observaciones (Opcional)</label>
+              <textarea id="posNotes" class="form-control" rows="2" placeholder="Garantía, condiciones de entrega, etc."></textarea>
+            </div>
+          </div>
+
+          <button class="btn-emitir-factura" id="btnSubmitInvoice">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            Emitir e Imprimir Factura
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------
+         VISTA 4: HISTORIAL DE FACTURAS (PROTEGIDA - SOLO NLOPEZ)
+         ------------------------------------------------------------- -->
+    <section class="view-section" id="viewInvoices">
+      <div class="admin-header-row">
+        <div class="admin-title-group">
+          <h2>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Historial de Facturas Emitidas
+          </h2>
+          <p>Consulta, reimprime comprobantes y gestiona facturación realizada por el administrador.</p>
+        </div>
+      </div>
+
+      <div class="catalog-toolbar">
+        <div class="search-box-wrapper">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="invoiceHistorySearch" class="search-input" placeholder="Buscar por número de factura o nombre de cliente...">
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>N° Factura</th>
+              <th>Fecha y Hora</th>
+              <th>Cliente</th>
+              <th>Identificación</th>
+              <th>Método Pago</th>
+              <th>Total</th>
+              <th>Estado</th>
+              <th style="text-align: right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="invoicesHistoryTableBody">
+            <!-- Renderizado dinámico de facturas -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =================================================================
+       MODALES
+       ================================================================= -->
+
+  <!-- Modal 1: Autenticación de administrador -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-box" style="max-width: 420px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 0.65rem;">
+          <div class="logo-badge" style="width: 36px; height: 36px;">🔒</div>
+          <h3 class="modal-title">Acceso de Administrador</h3>
+        </div>
+        <button class="modal-close-btn" id="closeLoginModalBtn">&times;</button>
+      </div>
+
+      <form id="loginForm" style="display: flex; flex-direction: column; gap: 1.15rem;">
+        <p style="font-size: 0.875rem; color: var(--text-muted);">
+          El inventario y la emisión de facturas solo pueden ser manipulados por el usuario autorizado.
+        </p>
+
+        <div class="form-group">
+          <label for="loginUsername">Usuario</label>
+          <input type="text" id="loginUsername" class="form-control" placeholder="Ingrese su usuario" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Contraseña</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Ingrese su contraseña" required>
+        </div>
+
+        <div id="loginErrorMsg" style="color: #fb7185; font-size: 0.85rem; display: none;"></div>
+
+        <button type="submit" class="btn-primary" style="justify-content: center; width: 100%; padding: 0.8rem;">
+          Ingresar al Sistema
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Crear / Editar Producto (Con carga de imagen) -->
+  <div class="modal-backdrop" id="productModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="productModalTitle">Nuevo Producto</h3>
+        <button class="modal-close-btn" id="closeProductModalBtn">&times;</button>
+      </div>
+
+      <form id="productForm" style="display: flex; flex-direction: column; gap: 1.1rem;">
+        <input type="hidden" id="prodId">
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodCode">Código / SKU *</label>
+            <input type="text" id="prodCode" class="form-control" placeholder="Ej. PRD-010" required>
+          </div>
+          <div class="form-group">
+            <label for="prodCategory">Categoría *</label>
+            <input type="text" id="prodCategory" class="form-control" placeholder="Ej. Tecnología, Audio..." required list="categoryList">
+            <datalist id="categoryList"></datalist>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="prodName">Nombre del Producto *</label>
+          <input type="text" id="prodName" class="form-control" placeholder="Ej. Mouse Gamer Ergonómico" required>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodPurchasePrice">Precio de Compra ($)</label>
+            <input type="number" id="prodPurchasePrice" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+          </div>
+          <div class="form-group">
+            <label for="prodSalePrice">Precio de Venta ($) *</label>
+            <input type="number" id="prodSalePrice" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodStock">Stock Inicial / Existencias *</label>
+            <input type="number" id="prodStock" class="form-control" min="0" placeholder="10" required>
+          </div>
+          <div class="form-group">
+            <label for="prodMinStock">Alerta de Stock Mínimo</label>
+            <input type="number" id="prodMinStock" class="form-control" min="1" value="3">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="prodDesc">Descripción para el Catálogo</label>
+          <textarea id="prodDesc" class="form-control" rows="2" placeholder="Detalles, especificaciones y ventajas del producto..."></textarea>
+        </div>
+
+        <!-- Carga de Imagen para el Catálogo -->
+        <div class="form-group">
+          <label>Imagen del Producto (Aparecerá en el Catálogo de Clientes)</label>
+          
+          <!-- Dropzone para subir archivo desde la computadora -->
+          <div class="image-upload-dropzone" id="dropzoneBox">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
+              <circle cx="9" cy="9" r="2"></circle>
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+            </svg>
+            <span style="font-size: 0.9rem; font-weight: 600;">Haz clic o arrastra una imagen aquí</span>
+            <span style="font-size: 0.75rem; color: var(--text-dim);">Soporta JPG, PNG, WEBP de tu computadora</span>
+            <input type="file" id="prodImageFileInput" accept="image/*" style="display: none;">
+          </div>
+
+          <!-- Opción alternativa: Pegar enlace URL -->
+          <div style="margin-top: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <input type="url" id="prodImageUrlInput" class="form-control" placeholder="O pega el enlace URL de la foto aquí (https://...)">
+            <button type="button" class="btn-secondary" id="btnApplyImageUrl" style="white-space: nowrap; padding: 0.65rem 0.9rem;">
+              Cargar URL
+            </button>
+          </div>
+
+          <!-- Contenedor de Vista Previa de la Imagen -->
+          <div class="image-preview-container" id="imagePreviewBox">
+            <img id="imagePreviewImg" class="image-preview-img" src="" alt="Vista previa">
+            <button type="button" class="btn-remove-img" id="btnRemoveImage">Quitar foto</button>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
+          <button type="button" class="btn-secondary" id="btnCancelProduct">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btnSaveProduct">Guardar en Inventario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Detalle de Producto para Clientes -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-box" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="detailTitle">Detalle de Producto</h3>
+        <button class="modal-close-btn" id="closeDetailModalBtn">&times;</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+        <div style="width: 100%; height: 320px; background: #000; border-radius: var(--radius-md); overflow: hidden;">
+          <img id="detailImg" src="" alt="Foto" style="width: 100%; height: 100%; object-fit: cover;">
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <span class="badge-category" id="detailCategory" style="position: static;">Categoría</span>
+            <h2 id="detailName" style="font-size: 1.5rem; margin-top: 0.3rem;">Nombre del Producto</h2>
+            <span id="detailCode" style="font-size: 0.8rem; color: var(--text-dim); font-family: monospace;">COD: 123</span>
+          </div>
+          <div style="text-align: right;">
+            <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">PRECIO</span>
+            <span id="detailPrice" style="font-size: 1.8rem; font-weight: 800; color: #38bdf8;">$0.00</span>
+          </div>
+        </div>
+        <p id="detailDescription" style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;"></p>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
+          <div id="detailStockBadge"></div>
+          <button class="btn-primary" id="btnDetailAddToCart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="8" cy="21" r="1"></circle>
+              <circle cx="19" cy="21" r="1"></circle>
+              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+            </svg>
+            Agregar a Cotización
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Carrito de Cotización de Clientes (con Envío a WhatsApp) -->
+  <div class="modal-backdrop" id="cartModal">
+    <div class="modal-box" style="max-width: 550px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Mi Cotización / Pedido</h3>
+        <button class="modal-close-btn" id="closeCartModalBtn">&times;</button>
+      </div>
+
+      <div id="cartItemsContainer" style="max-height: 300px; overflow-y: auto; margin-bottom: 1rem;">
+        <!-- Se llena con los productos agregados por el cliente -->
+      </div>
+
+      <div class="invoice-totals-box" style="margin-bottom: 1.25rem;">
+        <div class="total-row grand-total">
+          <span>Estimado Total</span>
+          <span id="cartEstimatedTotal">$0.00</span>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="cartClientName">Tu Nombre o Empresa (Para el pedido)</label>
+        <input type="text" id="cartClientName" class="form-control" placeholder="Ej. María Gómez">
+      </div>
+
+      <div style="display: flex; gap: 0.75rem;">
+        <button class="btn-secondary" id="btnClearCart" style="flex: 1; justify-content: center;">Vaciar</button>
+        <button class="btn-primary" id="btnSendWhatsAppQuote" style="flex: 2; justify-content: center; background: #25D366; border-color: #25D366; color: #000; font-weight: 700;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.699c.97.53 1.777.818 2.796.818 3.182 0 5.769-2.587 5.769-5.768 0-3.181-2.587-5.77-5.769-5.77zm0 10.457c-.894 0-1.684-.251-2.451-.699l-.175-.104-1.819.477.485-1.773-.115-.183c-.504-.803-.77-1.589-.77-2.409 0-2.587 2.106-4.693 4.693-4.693 2.586 0 4.693 2.106 4.693 4.693 0 2.587-2.106 4.691-4.693 4.691z"/>
+          </svg>
+          Solicitar Pedido por WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Vista de Factura e Impresión -->
+  <div class="modal-backdrop" id="invoiceModal">
+    <div class="modal-box" style="max-width: 720px; background: #f8fafc; color: #1e293b;">
+      <div class="modal-header no-print" style="border-color: #e2e8f0;">
+        <h3 class="modal-title" style="color: #0f172a;">Comprobante de Factura</h3>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <button class="btn-primary" id="btnPrintInvoiceAction" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">
+            🖨️ Imprimir / Guardar PDF
+          </button>
+          <button class="modal-close-btn" id="closeInvoiceModalBtn" style="color: #64748b;">&times;</button>
+        </div>
+      </div>
+
+      <!-- Hoja de Factura Imprimible -->
+      <div id="invoicePrintArea" class="invoice-print-sheet">
+        <div class="invoice-print-header">
+          <div>
+            <div class="invoice-print-title" id="printStoreName">DISTRIBUIDORA LÓPEZ</div>
+            <div style="font-size: 0.85rem; color: #64748b;">Administrador</div>
+            <div style="font-size: 0.85rem; color: #64748b;" id="printStorePhone">Tel: +505 8888-9999</div>
+            <div style="font-size: 0.85rem; color: #64748b;" id="printStoreAddress">Managua, Nicaragua</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 1.3rem; font-weight: 800; color: #2563eb;" id="printInvoiceNum">FAC-00001</div>
+            <div style="font-size: 0.85rem; color: #64748b;" id="printInvoiceDate">06/09/2026</div>
+            <div style="font-size: 0.85rem; font-weight: 600; margin-top: 0.3rem;" id="printPaymentMethod">Método: Efectivo</div>
+          </div>
+        </div>
+
+        <!-- Información de Cliente -->
+        <div style="background: #f1f5f9; padding: 0.85rem; border-radius: 6px; margin-bottom: 1.25rem;">
+          <div style="font-size: 0.8rem; font-weight: 700; color: #475569; text-transform: uppercase;">Facturado a:</div>
+          <div style="font-size: 1.05rem; font-weight: 700;" id="printClientName">Juan Pérez</div>
+          <div style="font-size: 0.85rem; color: #64748b;">
+            <span id="printClientId">ID: —</span> | <span id="printClientPhone">Tel: —</span>
+          </div>
+        </div>
+
+        <!-- Tabla de Productos Facturados -->
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th>Cód.</th>
+              <th>Descripción</th>
+              <th style="text-align: center;">Cant.</th>
+              <th style="text-align: right;">P. Unit.</th>
+              <th style="text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody id="printItemsTableBody">
+            <!-- Filas impresas -->
+          </tbody>
+        </table>
+
+        <!-- Totales de la Factura -->
+        <div style="display: flex; justify-content: flex-end;">
+          <div style="width: 250px; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem;">
+            <div style="display: flex; justify-content: space-between;">
+              <span>Subtotal:</span>
+              <strong id="printSubtotal">$0.00</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;" id="printDiscountRow">
+              <span>Descuento:</span>
+              <strong id="printDiscount">-$0.00</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>IVA (15%):</span>
+              <strong id="printTax">$0.00</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; border-top: 2px solid #0f172a; padding-top: 0.4rem; font-size: 1.15rem;">
+              <strong>TOTAL:</strong>
+              <strong style="color: #2563eb;" id="printTotal">$0.00</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pie de Factura -->
+        <div style="margin-top: 2rem; border-top: 1px dashed #cbd5e1; padding-top: 1rem; text-align: center; font-size: 0.78rem; color: #64748b;">
+          ¡Gracias por su compra! Comprobante emitido oficialmente por el sistema StockMaster Pro.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor para Notificaciones Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="db.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
