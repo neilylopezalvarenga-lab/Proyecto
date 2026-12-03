@@ -72,6 +72,17 @@
           Historial Facturas
           <span class="badge-lock" id="lockIconHist">🔒</span>
         </button>
+
+        <button class="nav-tab-btn" id="tabUsers" data-view="users" style="display: none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Usuarios
+          <span class="badge-lock" id="lockIconUsers">🔒</span>
+        </button>
       </nav>
 
       <!-- Área de Usuario y Carrito de Cotización -->
@@ -200,7 +211,7 @@
           <div class="kpi-icon green">💰</div>
           <div class="kpi-info">
             <h4>Valor Inventario</h4>
-            <div class="kpi-value" id="kpiTotalValue">$0.00</div>
+            <div class="kpi-value" id="kpiTotalValue">L. 0.00</div>
           </div>
         </div>
         <div class="kpi-card">
@@ -305,7 +316,7 @@
             </div>
             <div class="form-group">
               <label for="invCustomerPhone">Teléfono / WhatsApp</label>
-              <input type="text" id="invCustomerPhone" class="form-control" placeholder="Ej. 8888-9999">
+              <input type="text" id="invCustomerPhone" class="form-control" placeholder="Ej. +504 8888-9999">
             </div>
             <div class="form-group">
               <label for="invPaymentMethod">Método de Pago</label>
@@ -366,22 +377,22 @@
             <div class="invoice-totals-box">
               <div class="total-row">
                 <span>Subtotal Bruto</span>
-                <span id="posSubtotal">$0.00</span>
+                <span id="posSubtotal">L. 0.00</span>
               </div>
               <div class="total-row">
                 <span>Descuento (%)</span>
                 <div style="display: flex; align-items: center; gap: 0.4rem;">
                   <input type="number" id="posDiscountPercent" class="form-control" style="width: 70px; padding: 0.25rem 0.5rem; text-align: right;" value="0" min="0" max="100">
-                  <span id="posDiscountAmount">-$0.00</span>
+                  <span id="posDiscountAmount">-L. 0.00</span>
                 </div>
               </div>
               <div class="total-row">
                 <span>IVA / Impuesto (<span id="posTaxLabel">15</span>%)</span>
-                <span id="posTaxAmount">$0.00</span>
+                <span id="posTaxAmount">L. 0.00</span>
               </div>
               <div class="total-row grand-total">
                 <span>TOTAL FACTURA</span>
-                <span id="posGrandTotal">$0.00</span>
+                <span id="posGrandTotal">L. 0.00</span>
               </div>
             </div>
 
@@ -449,6 +460,33 @@
       </div>
     </section>
 
+    <!-- Sección: Gestión de usuarios -->
+    <section class="view-section" id="viewUsers" data-view="users">
+      <div class="section-header">
+        <div>
+          <span class="section-eyebrow">CONTROL DE ACCESO</span>
+          <h2 class="section-title">Usuarios del Sistema</h2>
+        </div>
+        <button class="btn-primary" id="btnNewUser">
+          <span style="font-size: 1.2rem;">+</span>
+          Nuevo Usuario
+        </button>
+      </div>
+      <div class="table-container">
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Usuario</th>
+              <th>Rol</th>
+              <th>Creado</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
   </main>
 
   <!-- =================================================================
@@ -461,14 +499,14 @@
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 0.65rem;">
           <div class="logo-badge" style="width: 36px; height: 36px;">🔒</div>
-          <h3 class="modal-title">Acceso de Administrador</h3>
+          <h3 class="modal-title">Acceso al Sistema</h3>
         </div>
         <button class="modal-close-btn" id="closeLoginModalBtn">&times;</button>
       </div>
 
       <form id="loginForm" style="display: flex; flex-direction: column; gap: 1.15rem;">
         <p style="font-size: 0.875rem; color: var(--text-muted);">
-          El inventario y la emisión de facturas solo pueden ser manipulados por el usuario autorizado.
+          Los permisos disponibles dependen del rol asignado al usuario.
         </p>
 
         <div class="form-group">
@@ -486,6 +524,42 @@
         <button type="submit" class="btn-primary" style="justify-content: center; width: 100%; padding: 0.8rem;">
           Ingresar al Sistema
         </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Crear Usuario -->
+  <div class="modal-backdrop" id="userModal">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Nuevo Usuario</h3>
+        <button class="modal-close-btn" id="closeUserModalBtn">&times;</button>
+      </div>
+      <form id="userForm" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="form-group">
+          <label for="userName">Nombre completo *</label>
+          <input type="text" id="userName" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="userUsername">Usuario *</label>
+          <input type="text" id="userUsername" class="form-control" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label for="userPassword">Contraseña *</label>
+          <input type="password" id="userPassword" class="form-control" minlength="6" autocomplete="new-password" required>
+        </div>
+        <div class="form-group">
+          <label for="userRole">Rol *</label>
+          <select id="userRole" class="form-control" required>
+            <option value="FACTURADOR">FACTURADOR</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+        <div id="userErrorMsg" style="color: #fb7185; font-size: 0.85rem; display: none;"></div>
+        <div style="display: flex; gap: 0.75rem;">
+          <button type="button" class="btn-secondary" id="btnCancelUser" style="flex: 1;">Cancelar</button>
+          <button type="submit" class="btn-primary" style="flex: 1; justify-content: center;">Crear Usuario</button>
+        </div>
       </form>
     </div>
   </div>
@@ -520,11 +594,11 @@
 
         <div class="form-grid-2">
           <div class="form-group">
-            <label for="prodPurchasePrice">Precio de Compra ($)</label>
+            <label for="prodPurchasePrice">Precio de Compra (L.)</label>
             <input type="number" id="prodPurchasePrice" class="form-control" step="0.01" min="0" placeholder="0.00" required>
           </div>
           <div class="form-group">
-            <label for="prodSalePrice">Precio de Venta ($) *</label>
+            <label for="prodSalePrice">Precio de Venta (L.) *</label>
             <input type="number" id="prodSalePrice" class="form-control" step="0.01" min="0" placeholder="0.00" required>
           </div>
         </div>
@@ -603,7 +677,7 @@
           </div>
           <div style="text-align: right;">
             <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">PRECIO</span>
-            <span id="detailPrice" style="font-size: 1.8rem; font-weight: 800; color: #38bdf8;">$0.00</span>
+            <span id="detailPrice" style="font-size: 1.8rem; font-weight: 800; color: #38bdf8;">L. 0.00</span>
           </div>
         </div>
         <p id="detailDescription" style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;"></p>
@@ -638,7 +712,7 @@
       <div class="invoice-totals-box" style="margin-bottom: 1.25rem;">
         <div class="total-row grand-total">
           <span>Estimado Total</span>
-          <span id="cartEstimatedTotal">$0.00</span>
+          <span id="cartEstimatedTotal">L. 0.00</span>
         </div>
       </div>
 
@@ -678,8 +752,8 @@
           <div>
             <div class="invoice-print-title" id="printStoreName">DISTRIBUIDORA LÓPEZ</div>
             <div style="font-size: 0.85rem; color: #64748b;">Administrador</div>
-            <div style="font-size: 0.85rem; color: #64748b;" id="printStorePhone">Tel: +505 8888-9999</div>
-            <div style="font-size: 0.85rem; color: #64748b;" id="printStoreAddress">Managua, Nicaragua</div>
+            <div style="font-size: 0.85rem; color: #64748b;" id="printStorePhone">Tel: +504 8888-9999</div>
+            <div style="font-size: 0.85rem; color: #64748b;" id="printStoreAddress">Tegucigalpa, Honduras</div>
           </div>
           <div style="text-align: right;">
             <div style="font-size: 1.3rem; font-weight: 800; color: #2563eb;" id="printInvoiceNum">FAC-00001</div>
@@ -718,19 +792,19 @@
           <div style="width: 250px; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem;">
             <div style="display: flex; justify-content: space-between;">
               <span>Subtotal:</span>
-              <strong id="printSubtotal">$0.00</strong>
+              <strong id="printSubtotal">L. 0.00</strong>
             </div>
             <div style="display: flex; justify-content: space-between;" id="printDiscountRow">
               <span>Descuento:</span>
-              <strong id="printDiscount">-$0.00</strong>
+              <strong id="printDiscount">-L. 0.00</strong>
             </div>
             <div style="display: flex; justify-content: space-between;">
               <span>IVA (15%):</span>
-              <strong id="printTax">$0.00</strong>
+              <strong id="printTax">L. 0.00</strong>
             </div>
             <div style="display: flex; justify-content: space-between; border-top: 2px solid #0f172a; padding-top: 0.4rem; font-size: 1.15rem;">
               <strong>TOTAL:</strong>
-              <strong style="color: #2563eb;" id="printTotal">$0.00</strong>
+              <strong style="color: #2563eb;" id="printTotal">L. 0.00</strong>
             </div>
           </div>
         </div>

@@ -1,16 +1,5 @@
-/**
- * AUTH.JS - Módulo de Autenticación y Control de Acceso
- * Configure credentials locally before enabling administrator access.
- */
-
 const AUTH_STORAGE_KEY = 'stockmaster_session_user';
-
-const MASTER_CREDENTIALS = {
-  username: '',
-  password: '',
-  name: 'Administrador',
-  role: 'Administrador General'
-};
+const AUTH_TOKEN_KEY = 'stockmaster_api_token';
 
 class AuthService {
   constructor() {
@@ -21,8 +10,14 @@ class AuthService {
   loadSession() {
     try {
       const stored = localStorage.getItem(AUTH_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : null;
-    } catch (e) {
+      if (!stored) return null;
+      const user = JSON.parse(stored);
+      if (user?.role && user.role !== 'ADMIN' && user.role !== 'FACTURADOR') {
+        user.role = /administrador/i.test(user.role) ? 'ADMIN' : 'FACTURADOR';
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+      }
+      return user;
+    } catch {
       return null;
     }
   }
@@ -35,62 +30,70 @@ class AuthService {
   }
 
   notifyListeners() {
-    this.listeners.forEach((cb) => {
+    this.listeners.forEach((callback) => {
       try {
-        cb(this.currentUser);
-      } catch (err) {
-        console.error('Error en listener de auth:', err);
+        callback(this.currentUser);
+      } catch (error) {
+        console.error('Error en listener de auth:', error);
       }
     });
   }
 
-  /**
-   * Intento de autenticación
-   * @param {string} username 
-   * @param {string} password 
-   * @returns {{ success: boolean, message: string }}
-   */
-  login(username, password) {
-    const cleanUser = (username || '').trim();
-    const cleanPass = (password || '').trim();
+  async login(username, password) {
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await response.json();
+      if (!response.ok) return { success: false, message: data.error || 'No se pudo iniciar sesión.' };
 
-    if (!cleanUser || !cleanPass) {
-      return { success: false, message: 'Por favor, ingrese usuario y contraseña.' };
-    }
-
-    if (!MASTER_CREDENTIALS.username || !MASTER_CREDENTIALS.password) {
-      return {
-        success: false,
-        message: 'El acceso de administrador no está configurado. Configure las credenciales en auth.js.'
-      };
-    }
-
-    if (cleanUser === MASTER_CREDENTIALS.username && cleanPass === MASTER_CREDENTIALS.password) {
       this.currentUser = {
-        username: MASTER_CREDENTIALS.username,
-        name: MASTER_CREDENTIALS.name,
-        role: MASTER_CREDENTIALS.role,
+        ...data.user,
         loginTime: new Date().toISOString()
       };
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(this.currentUser));
+      localStorage.setItem(AUTH_TOKEN_KEY, data.token);
       this.notifyListeners();
       return { success: true, message: `¡Bienvenido de nuevo, ${this.currentUser.name}!` };
+    } catch {
+      return { success: false, message: 'No se pudo conectar con el servidor.' };
     }
-
-    return { 
-      success: false, 
-      message: 'Credenciales incorrectas. Verifique el usuario y la contraseña.' 
-    };
   }
 
   logout() {
     this.currentUser = null;
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    localStorage.removeItem(AUTH_TOKEN_KEY);
     this.notifyListeners();
   }
 
   isAuthenticated() {
-    return this.currentUser !== null && this.currentUser.username === MASTER_CREDENTIALS.username;
+    return this.currentUser !== null && Boolean(localStorage.getItem(AUTH_TOKEN_KEY));
+  }
+
+  getRole() {
+    const role = this.currentUser?.role;
+    if (role === 'ADMIN' || role === 'FACTURADOR') return role;
+    if (/administrador/i.test(role || '')) return 'ADMIN';
+    return role || null;
+  }
+
+  isAdmin() {
+    return this.isAuthenticated() && this.getRole() === 'ADMIN';
+  }
+
+  isFacturador() {
+    return this.isAuthenticated() && this.getRole() === 'FACTURADOR';
+  }
+
+  canAccess(viewName) {
+    if (viewName === 'catalog') return true;
+    if (viewName === 'billing' || viewName === 'invoices') {
+      return this.isAdmin() || this.isFacturador();
+    }
+    return this.isAdmin();
   }
 
   getUser() {

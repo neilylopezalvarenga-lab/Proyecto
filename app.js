@@ -38,6 +38,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     lockIconInv: document.getElementById('lockIconInv'),
     lockIconBill: document.getElementById('lockIconBill'),
     lockIconHist: document.getElementById('lockIconHist'),
+    lockIconUsers: document.getElementById('lockIconUsers'),
+    tabInventory: document.getElementById('tabInventory'),
+    tabUsers: document.getElementById('tabUsers'),
+    usersTableBody: document.getElementById('usersTableBody'),
+    btnNewUser: document.getElementById('btnNewUser'),
+    userModal: document.getElementById('userModal'),
+    userForm: document.getElementById('userForm'),
+    userName: document.getElementById('userName'),
+    userUsername: document.getElementById('userUsername'),
+    userPassword: document.getElementById('userPassword'),
+    userRole: document.getElementById('userRole'),
+    userErrorMsg: document.getElementById('userErrorMsg'),
+    closeUserModalBtn: document.getElementById('closeUserModalBtn'),
+    btnCancelUser: document.getElementById('btnCancelUser'),
 
     // Catálogo
     catalogGrid: document.getElementById('catalogProductsGrid'),
@@ -186,12 +200,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // =================================================================
   function updateAuthUI(user) {
     if (user && window.authService.isAuthenticated()) {
+      const isAdmin = window.authService.isAdmin();
       dom.authArea.innerHTML = `
         <div class="user-badge-active">
-          <div class="user-avatar">AD</div>
+          <div class="user-avatar">${isAdmin ? 'AD' : 'FA'}</div>
           <div class="user-details">
             <span class="user-name-text">${user.name}</span>
-            <span class="user-role-text">Administrador</span>
+            <span class="user-role-text">${isAdmin ? 'Administrador' : 'Facturador'}</span>
           </div>
           <button class="btn-logout" id="btnLogoutAction" title="Cerrar sesión">Salir</button>
         </div>
@@ -204,9 +219,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       // Quitar candados visuales
-      if (dom.lockIconInv) dom.lockIconInv.style.display = 'none';
+      if (dom.lockIconInv) dom.lockIconInv.style.display = isAdmin ? 'none' : 'inline-flex';
       if (dom.lockIconBill) dom.lockIconBill.style.display = 'none';
       if (dom.lockIconHist) dom.lockIconHist.style.display = 'none';
+      if (dom.lockIconUsers) dom.lockIconUsers.style.display = isAdmin ? 'none' : 'inline-flex';
+      if (dom.tabInventory) dom.tabInventory.style.display = isAdmin ? '' : 'none';
+      if (dom.tabUsers) dom.tabUsers.style.display = isAdmin ? '' : 'none';
     } else {
       // Modo visitante / cliente
       dom.authArea.innerHTML = `
@@ -227,6 +245,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (dom.lockIconInv) dom.lockIconInv.style.display = 'inline-flex';
       if (dom.lockIconBill) dom.lockIconBill.style.display = 'inline-flex';
       if (dom.lockIconHist) dom.lockIconHist.style.display = 'inline-flex';
+      if (dom.lockIconUsers) dom.lockIconUsers.style.display = 'inline-flex';
+      if (dom.tabInventory) dom.tabInventory.style.display = '';
+      if (dom.tabUsers) dom.tabUsers.style.display = 'none';
     }
   }
 
@@ -235,12 +256,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // Login Form Submit
-  dom.loginForm.addEventListener('submit', (e) => {
+  dom.loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const user = dom.loginUsername.value;
     const pass = dom.loginPassword.value;
 
-    const result = window.authService.login(user, pass);
+    const result = await window.authService.login(user, pass);
     if (result.success) {
       dom.loginErrorMsg.style.display = 'none';
       dom.loginForm.reset();
@@ -271,12 +292,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ENRUTAMIENTO Y PESTAÑAS (NAVEGACIÓN)
   // =================================================================
   function switchView(viewName) {
-    // Proteger vistas privadas si no hay una sesión de administrador.
-    const protectedViews = ['inventory', 'billing', 'invoices'];
-    if (protectedViews.includes(viewName) && !window.authService.isAuthenticated()) {
+    if (!window.authService.canAccess(viewName)) {
       state.targetPendingView = viewName;
       openModal(dom.loginModal);
-      showToast('Acceso restringido. Por favor inicie sesión como administrador.', 'warning');
+      showToast(
+        window.authService.isAuthenticated()
+          ? 'Tu rol no tiene permisos para acceder a esta sección.'
+          : 'Acceso restringido. Inicie sesión.',
+        'warning'
+      );
       return;
     }
 
@@ -310,6 +334,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       prepareBillingView();
     } else if (viewName === 'invoices') {
       renderInvoicesHistory();
+    } else if (viewName === 'users') {
+      renderUsers();
     }
   }
 
@@ -337,7 +363,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Cerrar al hacer clic en el backdrop
-  [dom.loginModal, dom.productModal, dom.detailModal, dom.cartModal, dom.invoiceModal].forEach((m) => {
+  [dom.loginModal, dom.productModal, dom.detailModal, dom.cartModal, dom.invoiceModal, dom.userModal].forEach((m) => {
     m?.addEventListener('click', (e) => {
       if (e.target === m) closeModal(m);
     });
@@ -440,7 +466,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="product-card-footer">
               <div class="product-price-block">
                 <span class="product-price-label">Precio</span>
-                <span class="product-price-val">$${Number(prod.salePrice).toFixed(2)}</span>
+                <span class="product-price-val">L. ${Number(prod.salePrice).toFixed(2)}</span>
               </div>
               <div style="display: flex; gap: 0.4rem;">
                 <button class="btn-catalog-action btn-view-detail" data-id="${prod.id}" title="Ver especificaciones">
@@ -497,7 +523,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     dom.detailName.textContent = prod.name;
     dom.detailCode.textContent = `SKU / Código: ${prod.code}`;
     dom.detailCategory.textContent = prod.category || 'General';
-    dom.detailPrice.textContent = `$${Number(prod.salePrice).toFixed(2)}`;
+    dom.detailPrice.textContent = `L. ${Number(prod.salePrice).toFixed(2)}`;
     dom.detailDescription.textContent = prod.description || 'Sin descripción detallada por el momento.';
     dom.detailImg.src = prod.image || '';
 
@@ -568,12 +594,12 @@ document.addEventListener('DOMContentLoaded', async () => {
               <img src="${item.image || ''}" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover;">
               <div>
                 <div style="font-weight: 600; font-size: 0.9rem;">${escapeHtml(item.name)}</div>
-                <div style="font-size: 0.78rem; color: var(--text-dim);">$${item.price.toFixed(2)} c/u</div>
+                <div style="font-size: 0.78rem; color: var(--text-dim);">L. ${item.price.toFixed(2)} c/u</div>
               </div>
             </div>
             <div style="display: flex; align-items: center; gap: 0.75rem;">
               <span style="font-weight: 700; color: #38bdf8;">Cant: ${item.quantity}</span>
-              <span style="font-weight: 700;">$${sub.toFixed(2)}</span>
+              <span style="font-weight: 700;">L. ${sub.toFixed(2)}</span>
               <button class="action-icon-btn danger btn-remove-cart-item" data-idx="${idx}" title="Quitar">&times;</button>
             </div>
           </div>
@@ -589,7 +615,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
     }
 
-    dom.cartEstimatedTotal.textContent = `$${totalVal.toFixed(2)}`;
+    dom.cartEstimatedTotal.textContent = `L. ${totalVal.toFixed(2)}`;
   }
 
   dom.clientCartBtn.addEventListener('click', () => {
@@ -619,14 +645,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.clientCart.forEach((item, i) => {
       const sub = item.quantity * item.price;
       total += sub;
-      text += `${i + 1}. *${item.name}* (Cód: ${item.code})\n   Cantidad: ${item.quantity} x $${item.price.toFixed(2)} = $${sub.toFixed(2)}\n`;
+      text += `${i + 1}. *${item.name}* (Cód: ${item.code})\n   Cantidad: ${item.quantity} x L. ${item.price.toFixed(2)} = L. ${sub.toFixed(2)}\n`;
     });
 
-    text += `\n*Total Estimado:* $${total.toFixed(2)}\n\n¿Tienen disponibilidad para coordinar la entrega? ¡Muchas gracias!`;
+    text += `\n*Total Estimado:* L. ${total.toFixed(2)}\n\n¿Tienen disponibilidad para coordinar la entrega? ¡Muchas gracias!`;
 
     const encoded = encodeURIComponent(text);
     // Enlace directo a WhatsApp del administrador
-    const waUrl = `https://wa.me/50588889999?text=${encoded}`;
+    const waUrl = `https://wa.me/50488889999?text=${encoded}`;
     window.open(waUrl, '_blank');
   });
 
@@ -641,7 +667,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const catCount = state.categories.length;
 
     dom.kpiTotalProducts.textContent = totalProd;
-    dom.kpiTotalValue.textContent = `$${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    dom.kpiTotalValue.textContent = `L. ${totalVal.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     dom.kpiLowStock.textContent = lowStockCount;
     dom.kpiTotalCats.textContent = catCount;
 
@@ -716,8 +742,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           </td>
           <td><span style="font-family: monospace; font-weight: 600; color: #a5b4fc;">${escapeHtml(p.code)}</span></td>
           <td><span class="badge-category" style="position: static;">${escapeHtml(p.category || 'General')}</span></td>
-          <td>$${buyPrice.toFixed(2)}</td>
-          <td style="font-weight: 700; color: #38bdf8;">$${sellPrice.toFixed(2)}</td>
+          <td>L. ${buyPrice.toFixed(2)}</td>
+          <td style="font-weight: 700; color: #38bdf8;">L. ${sellPrice.toFixed(2)}</td>
           <td><span style="color: #34d399; font-weight: 600;">+${margin}%</span></td>
           <td>
             <div class="stock-control-group">
@@ -1018,7 +1044,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div style="font-weight: 600; font-size: 0.9rem;">${escapeHtml(p.name)}</div>
           <div style="font-size: 0.75rem; color: var(--text-dim); font-family: monospace;">${escapeHtml(p.code)} | Stock: ${p.stock} unidades</div>
         </div>
-        <div style="font-weight: 700; color: #38bdf8;">$${Number(p.salePrice).toFixed(2)}</div>
+        <div style="font-weight: 700; color: #38bdf8;">L. ${Number(p.salePrice).toFixed(2)}</div>
       </div>
     `).join('');
 
@@ -1089,8 +1115,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           <td style="text-align: center;">
             <input type="number" class="item-qty-input pos-qty-input" data-idx="${idx}" value="${item.quantity}" min="1" max="${item.maxStock}">
           </td>
-          <td style="text-align: right;">$${item.unitPrice.toFixed(2)}</td>
-          <td style="text-align: right; font-weight: 700; color: #38bdf8;">$${sub.toFixed(2)}</td>
+          <td style="text-align: right;">L. ${item.unitPrice.toFixed(2)}</td>
+          <td style="text-align: right; font-weight: 700; color: #38bdf8;">L. ${sub.toFixed(2)}</td>
           <td style="text-align: center;">
             <button class="action-icon-btn danger btn-remove-bill-item" data-idx="${idx}" title="Eliminar ítem">&times;</button>
           </td>
@@ -1136,11 +1162,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const taxAmount = (baseAfterDiscount * state.taxPercent) / 100;
     const grandTotal = baseAfterDiscount + taxAmount;
 
-    dom.posSubtotal.textContent = `$${subtotal.toFixed(2)}`;
-    dom.posDiscountAmount.textContent = `-$${discountAmount.toFixed(2)}`;
+    dom.posSubtotal.textContent = `L. ${subtotal.toFixed(2)}`;
+    dom.posDiscountAmount.textContent = `-L. ${discountAmount.toFixed(2)}`;
     dom.posTaxLabel.textContent = state.taxPercent;
-    dom.posTaxAmount.textContent = `$${taxAmount.toFixed(2)}`;
-    dom.posGrandTotal.textContent = `$${grandTotal.toFixed(2)}`;
+    dom.posTaxAmount.textContent = `L. ${taxAmount.toFixed(2)}`;
+    dom.posGrandTotal.textContent = `L. ${grandTotal.toFixed(2)}`;
 
     return { subtotal, discountPercent, discountAmount, taxAmount, grandTotal };
   }
@@ -1228,7 +1254,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Modal para imprimir comprobante de factura
   function showInvoicePrintModal(inv) {
     dom.printInvoiceNum.textContent = inv.invoiceNumber;
-    dom.printInvoiceDate.textContent = new Date(inv.date).toLocaleString('es-NI', { dateStyle: 'medium', timeStyle: 'short' });
+    dom.printInvoiceDate.textContent = new Date(inv.date).toLocaleString('es-HN', { dateStyle: 'medium', timeStyle: 'short' });
     dom.printPaymentMethod.textContent = `Método: ${inv.paymentMethod}`;
     dom.printClientName.textContent = inv.customerName;
     dom.printClientId.textContent = `ID: ${inv.customerId}`;
@@ -1239,20 +1265,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         <td style="font-family: monospace; font-size: 0.8rem;">${escapeHtml(item.code)}</td>
         <td>${escapeHtml(item.name)}</td>
         <td style="text-align: center;">${item.quantity}</td>
-        <td style="text-align: right;">$${Number(item.unitPrice).toFixed(2)}</td>
-        <td style="text-align: right; font-weight: 600;">$${Number(item.subtotal).toFixed(2)}</td>
+        <td style="text-align: right;">L. ${Number(item.unitPrice).toFixed(2)}</td>
+        <td style="text-align: right; font-weight: 600;">L. ${Number(item.subtotal).toFixed(2)}</td>
       </tr>
     `).join('');
 
-    dom.printSubtotal.textContent = `$${Number(inv.subtotal).toFixed(2)}`;
+    dom.printSubtotal.textContent = `L. ${Number(inv.subtotal).toFixed(2)}`;
     if (inv.discountAmount > 0) {
       dom.printDiscountRow.style.display = 'flex';
-      dom.printDiscount.textContent = `-$${Number(inv.discountAmount).toFixed(2)}`;
+      dom.printDiscount.textContent = `-L. ${Number(inv.discountAmount).toFixed(2)}`;
     } else {
       dom.printDiscountRow.style.display = 'none';
     }
-    dom.printTax.textContent = `$${Number(inv.taxAmount).toFixed(2)}`;
-    dom.printTotal.textContent = `$${Number(inv.total).toFixed(2)}`;
+    dom.printTax.textContent = `L. ${Number(inv.taxAmount).toFixed(2)}`;
+    dom.printTotal.textContent = `L. ${Number(inv.total).toFixed(2)}`;
 
     openModal(dom.invoiceModal);
   }
@@ -1260,7 +1286,68 @@ document.addEventListener('DOMContentLoaded', async () => {
   dom.closeInvoiceModalBtn.addEventListener('click', () => closeModal(dom.invoiceModal));
 
   dom.btnPrintInvoiceAction.addEventListener('click', () => {
+    const originalTitle = document.title;
+    const invoiceNumber = (dom.printInvoiceNum.textContent || 'Sin-numero')
+      .trim()
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, '-');
+
+    document.title = `Factura-${invoiceNumber}`;
+
+    const restoreDocumentTitle = () => {
+      document.title = originalTitle;
+      window.removeEventListener('afterprint', restoreDocumentTitle);
+    };
+
+    window.addEventListener('afterprint', restoreDocumentTitle, { once: true });
     window.print();
+  });
+
+  async function renderUsers() {
+    if (!window.authService.isAdmin()) return;
+    try {
+      const users = await window.appDB.getUsers();
+      dom.usersTableBody.innerHTML = users.map((user) => `
+        <tr>
+          <td style="font-weight: 700;">${escapeHtml(user.name)}</td>
+          <td style="font-family: monospace;">${escapeHtml(user.username)}</td>
+          <td><span class="badge-category" style="position: static;">${escapeHtml(user.role)}</span></td>
+          <td>${new Date(user.created_at).toLocaleString('es-HN', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+        </tr>
+      `).join('');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  }
+
+  dom.btnNewUser?.addEventListener('click', () => {
+    if (!window.authService.isAdmin()) return;
+    dom.userForm.reset();
+    dom.userErrorMsg.style.display = 'none';
+    dom.userRole.value = 'FACTURADOR';
+    openModal(dom.userModal);
+  });
+
+  dom.closeUserModalBtn?.addEventListener('click', () => closeModal(dom.userModal));
+  dom.btnCancelUser?.addEventListener('click', () => closeModal(dom.userModal));
+
+  dom.userForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    dom.userErrorMsg.style.display = 'none';
+    try {
+      await window.appDB.createUser({
+        name: dom.userName.value.trim(),
+        username: dom.userUsername.value.trim(),
+        password: dom.userPassword.value,
+        role: dom.userRole.value
+      });
+      closeModal(dom.userModal);
+      dom.userForm.reset();
+      showToast('Usuario creado correctamente.', 'success');
+      await renderUsers();
+    } catch (error) {
+      dom.userErrorMsg.textContent = error.message;
+      dom.userErrorMsg.style.display = 'block';
+    }
   });
 
   // =================================================================
@@ -1293,11 +1380,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       return `
         <tr style="${isAnulada ? 'opacity: 0.6; text-decoration: line-through;' : ''}">
           <td style="font-family: monospace; font-weight: 700; color: #38bdf8;">${escapeHtml(inv.invoiceNumber)}</td>
-          <td>${new Date(inv.date).toLocaleString('es-NI', { dateStyle: 'short', timeStyle: 'short' })}</td>
+          <td>${new Date(inv.date).toLocaleString('es-HN', { dateStyle: 'short', timeStyle: 'short' })}</td>
           <td style="font-weight: 600;">${escapeHtml(inv.customerName)}</td>
           <td>${escapeHtml(inv.customerId || 'C/F')}</td>
           <td>${escapeHtml(inv.paymentMethod)}</td>
-          <td style="font-weight: 700;">$${Number(inv.total).toFixed(2)}</td>
+          <td style="font-weight: 700;">L. ${Number(inv.total).toFixed(2)}</td>
           <td>
             <span class="badge-stock ${isAnulada ? 'out-of-stock' : 'in-stock'}" style="position: static; font-size: 0.72rem;">
               ${inv.status}
@@ -1310,7 +1397,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>
             </button>
-            ${!isAnulada ? `
+            ${!isAnulada && window.authService.isAdmin() ? `
               <button class="action-icon-btn danger btn-cancel-inv" data-id="${inv.id}" title="Anular Factura y Restaurar Stock">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10"></circle>

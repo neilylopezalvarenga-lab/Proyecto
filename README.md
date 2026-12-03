@@ -6,17 +6,29 @@ Bienvenido al sistema integral de comercio, inventario y facturación desarrolla
 
 ## 🚀 ¿Cómo abrir y usar el programa?
 
-No necesitas instalar programas adicionales ni configurar servidores:
-1. Haz **doble clic en el archivo `index.html`** dentro de esta carpeta (`c:\Users\neily\OneDrive\Desktop\Proyecto`).
-2. Se abrirá automáticamente en tu navegador web preferido (Microsoft Edge, Google Chrome, Mozilla Firefox, Opera, etc.).
+Instala las dependencias y inicia el backend:
+
+```bash
+npm install
+npm start
+```
+
+Luego abre `http://localhost:3000`.
+
+La aplicación utiliza PostgreSQL mediante Neon y expone una API REST JSON. Configura `DATABASE_URL`, `JWT_SECRET`, `ADMIN_USERNAME` y `ADMIN_PASSWORD` en `.env`; `PORT` es opcional. Los secretos deben permanecer en `.env`, que está excluido de Git.
 
 ---
 
 ## 🔐 Acceso de Administrador
 
-Esta versión no incluye credenciales predeterminadas. Para habilitar el acceso local, configura `username` y `password` en `MASTER_CREDENTIALS` dentro de `auth.js`.
+El inicio de sesión se realiza contra el backend mediante una API protegida con JWT.
+Las credenciales se configuran mediante `ADMIN_USERNAME` y `ADMIN_PASSWORD` en `.env`.
+Las contraseñas se almacenan cifradas en PostgreSQL con bcrypt.
 
-> ⚠️ La autenticación se ejecuta en el navegador y no protege información sensible. No uses credenciales reales ni publiques datos privados en esta aplicación sin implementar autenticación y almacenamiento seguros en un servidor.
+### Roles disponibles
+
+- **ADMIN:** acceso completo al inventario, facturación, historial y creación de usuarios.
+- **FACTURADOR:** puede emitir facturas, consultarlas y reimprimir comprobantes. No puede modificar inventario, anular facturas ni crear usuarios.
 
 ---
 
@@ -57,7 +69,6 @@ Esta versión no incluye credenciales predeterminadas. Para habilitar el acceso 
 
 ## 💾 Persistencia de Datos y Seguridad
 
-Todos tus datos (productos, fotos en alta resolución, configuración y facturas) se guardan localmente en la base de datos de tu navegador (**IndexedDB**), lo que garantiza:
-- Privacidad total (los datos residen en tu equipo).
-- Disponibilidad incluso **sin conexión a internet**.
-- Almacenamiento de cientos de fotos sin límites restrictivos.
+Los productos, configuraciones y facturas se almacenan en PostgreSQL mediante Neon.
+Las operaciones críticas utilizan transacciones y bloqueos para evitar ventas sin stock disponible.
+La comunicación entre el navegador y el servidor utiliza endpoints JSON.
