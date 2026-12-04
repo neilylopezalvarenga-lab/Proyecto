@@ -33,16 +33,29 @@ function createToken(user) {
   );
 }
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) return res.status(401).json({ error: 'No autorizado' });
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    const tokenUser = jwt.verify(token, process.env.JWT_SECRET);
+    const result = await pool.query(
+      'SELECT id, username, role, is_active FROM users WHERE id=$1',
+      [tokenUser.id]
+    );
+    const user = result.rows[0];
+    if (!user || !user.is_active) {
+      return res.status(401).json({ error: 'La cuenta está deshabilitada o ya no existe.' });
+    }
+    req.user = { id: user.id, username: user.username, role: user.role };
     next();
-  } catch {
-    res.status(401).json({ error: 'Sesión inválida o vencida' });
+  } catch (error) {
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+      return res.status(401).json({ error: 'Sesión inválida o vencida' });
+    }
+    console.error('Error al validar la sesión:', error);
+    res.status(503).json({ error: 'No se pudo validar la sesión.' });
   }
 }
 
@@ -63,6 +76,7 @@ async function initDatabase() {
       password_hash TEXT NOT NULL,
       name TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'Administrador General',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
@@ -107,6 +121,8 @@ async function initDatabase() {
       value JSONB NOT NULL
     );
   `);
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE');
+  await pool.query('UPDATE users SET is_active=TRUE WHERE is_active IS NULL');
 
   const adminUser = process.env.ADMIN_USERNAME;
   const adminPassword = process.env.ADMIN_PASSWORD;
@@ -167,6 +183,9 @@ app.post('/api/auth/login', async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ error: 'Credenciales incorrectas. Verifique el usuario y la contraseña.' });
     }
+    if (!user.is_active) {
+      return res.status(403).json({ error: 'Este usuario está deshabilitado.' });
+    }
     if (user.role !== 'ADMIN' && user.role !== 'FACTURADOR') {
       return res.status(403).json({ error: 'El usuario no tiene un rol válido.' });
     }
@@ -182,7 +201,7 @@ app.post('/api/auth/login', async (req, res) => {
 
 app.get('/api/users', requireAuth, requireRole('ADMIN'), async (req, res) => {
   const result = await pool.query(
-    'SELECT id, username, name, role, created_at FROM users ORDER BY created_at DESC'
+    'SELECT id, username, name, role, is_active, created_at FROM users ORDER BY created_at DESC'
   );
   res.json(result.rows);
 });
@@ -201,7 +220,7 @@ app.post('/api/users', requireAuth, requireRole('ADMIN'), async (req, res) => {
     }
     const passwordHash = await bcrypt.hash(password, 12);
     const result = await pool.query(
-      'INSERT INTO users (username, password_hash, name, role) VALUES ($1,$2,$3,$4) RETURNING id, username, name, role, created_at',
+      'INSERT INTO users (username, password_hash, name, role, is_active) VALUES ($1,$2,$3,$4,TRUE) RETURNING id, username, name, role, is_active, created_at',
       [username, passwordHash, name, role]
     );
     res.status(201).json(result.rows[0]);
@@ -210,6 +229,107 @@ app.post('/api/users', requireAuth, requireRole('ADMIN'), async (req, res) => {
       error: error.code === '23505' ? 'Ya existe un usuario con ese nombre.' : error.message
     });
   }
+});
+
+app.put('/api/users/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const name = String(req.body.name || '').trim();
+    const username = String(req.body.username || '').trim();
+    const role = req.body.role === 'FACTURADOR' ? 'FACTURADOR' : 'ADMIN';
+    const password = String(req.body.password || '');
+
+    if (!id || !name || !username) {
+      return res.status(400).json({ error: 'Nombre y usuario son obligatorios.' });
+    }
+    if (password && password.length < 6) {
+      return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 6 caracteres.' });
+    }
+    if (req.user.id === id && role !== 'ADMIN') {
+      return res.status(400).json({ error: 'No puedes quitarte tu propio rol de administrador.' });
+    }
+    if (role !== 'ADMIN') {
+      const target = await pool.query('SELECT role, is_active FROM users WHERE id=$1', [id]);
+      if (target.rowCount && target.rows[0].role === 'ADMIN' && target.rows[0].is_active) {
+        const adminCount = await pool.query(
+          "SELECT COUNT(*)::int AS count FROM users WHERE role='ADMIN' AND is_active=TRUE"
+        );
+        if (adminCount.rows[0].count <= 1) {
+          return res.status(400).json({ error: 'Debe existir al menos un administrador activo.' });
+        }
+      }
+    }
+
+    let query;
+    let values;
+    if (password) {
+      const passwordHash = await bcrypt.hash(password, 12);
+      query = `UPDATE users SET name=$1, username=$2, role=$3, password_hash=$4
+               WHERE id=$5 RETURNING id, username, name, role, is_active, created_at`;
+      values = [name, username, role, passwordHash, id];
+    } else {
+      query = `UPDATE users SET name=$1, username=$2, role=$3
+               WHERE id=$4 RETURNING id, username, name, role, is_active, created_at`;
+      values = [name, username, role, id];
+    }
+
+    const result = await pool.query(query, values);
+    if (!result.rowCount) return res.status(404).json({ error: 'Usuario no encontrado.' });
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.status(400).json({
+      error: error.code === '23505' ? 'Ya existe un usuario con ese nombre.' : error.message
+    });
+  }
+});
+
+app.patch('/api/users/:id/status', requireAuth, requireRole('ADMIN'), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Usuario inválido.' });
+  if (req.user.id === id) {
+    return res.status(400).json({ error: 'No puedes deshabilitar tu propia sesión.' });
+  }
+
+  const isActive = req.body.isActive === true;
+  if (!isActive) {
+    const target = await pool.query('SELECT role FROM users WHERE id=$1', [id]);
+    if (!target.rowCount) return res.status(404).json({ error: 'Usuario no encontrado.' });
+    if (target.rows[0].role === 'ADMIN') {
+      const adminCount = await pool.query(
+        "SELECT COUNT(*)::int AS count FROM users WHERE role='ADMIN' AND is_active=TRUE"
+      );
+      if (adminCount.rows[0].count <= 1) {
+        return res.status(400).json({ error: 'Debe existir al menos un administrador activo.' });
+      }
+    }
+  }
+  const result = await pool.query(
+    `UPDATE users SET is_active=$1 WHERE id=$2
+     RETURNING id, username, name, role, is_active, created_at`,
+    [isActive, id]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: 'Usuario no encontrado.' });
+  res.json(result.rows[0]);
+});
+
+app.delete('/api/users/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Usuario inválido.' });
+  if (req.user.id === id) {
+    return res.status(400).json({ error: 'No puedes eliminar tu propia cuenta.' });
+  }
+
+  const adminCount = await pool.query(
+    "SELECT COUNT(*)::int AS count FROM users WHERE role='ADMIN' AND is_active=TRUE"
+  );
+  const target = await pool.query('SELECT role, is_active FROM users WHERE id=$1', [id]);
+  if (!target.rowCount) return res.status(404).json({ error: 'Usuario no encontrado.' });
+  if (target.rows[0].role === 'ADMIN' && target.rows[0].is_active && adminCount.rows[0].count <= 1) {
+    return res.status(400).json({ error: 'Debe existir al menos un administrador activo.' });
+  }
+
+  await pool.query('DELETE FROM users WHERE id=$1', [id]);
+  res.json({ success: true });
 });
 
 app.get('/api/health', async (req, res) => {

@@ -43,6 +43,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     btnNewUser: document.getElementById('btnNewUser'),
     userModal: document.getElementById('userModal'),
     userForm: document.getElementById('userForm'),
+    userId: document.getElementById('userId'),
+    userModalTitle: document.getElementById('userModalTitle'),
+    btnSubmitUser: document.getElementById('btnSubmitUser'),
     userName: document.getElementById('userName'),
     userUsername: document.getElementById('userUsername'),
     userPassword: document.getElementById('userPassword'),
@@ -1334,8 +1337,69 @@ document.addEventListener('DOMContentLoaded', async () => {
           <td style="font-family: monospace;">${escapeHtml(user.username)}</td>
           <td><span class="badge-category" style="position: static;">${escapeHtml(user.role)}</span></td>
           <td>${new Date(user.created_at).toLocaleString('es-HN', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+          <td>
+            <span class="badge-stock ${user.is_active ? 'in-stock' : 'out-of-stock'}" style="position: static; font-size: 0.72rem;">
+              ${user.is_active ? 'Habilitado' : 'Deshabilitado'}
+            </span>
+          </td>
+          <td style="text-align: right;">
+            <button class="action-icon-btn btn-edit-user" data-id="${user.id}" title="Editar usuario">✎</button>
+            <button class="action-icon-btn btn-toggle-user" data-id="${user.id}" data-active="${user.is_active}" title="${user.is_active ? 'Deshabilitar usuario' : 'Habilitar usuario'}">
+              ${user.is_active ? '🔒' : '🔓'}
+            </button>
+            <button class="action-icon-btn danger btn-delete-user" data-id="${user.id}" title="Eliminar usuario">&times;</button>
+          </td>
         </tr>
       `).join('');
+
+      dom.usersTableBody.querySelectorAll('.btn-edit-user').forEach((button) => {
+        button.addEventListener('click', () => {
+          const user = users.find((item) => item.id === Number(button.dataset.id));
+          if (!user) return;
+          dom.userForm.reset();
+          dom.userId.value = String(user.id);
+          dom.userName.value = user.name;
+          dom.userUsername.value = user.username;
+          dom.userPassword.value = '';
+          dom.userPassword.required = false;
+          dom.userPassword.placeholder = 'Dejar vacío para conservar la contraseña';
+          dom.userRole.value = user.role;
+          dom.userModalTitle.textContent = 'Editar Usuario';
+          dom.btnSubmitUser.textContent = 'Guardar Cambios';
+          dom.userErrorMsg.style.display = 'none';
+          openModal(dom.userModal);
+        });
+      });
+
+      dom.usersTableBody.querySelectorAll('.btn-toggle-user').forEach((button) => {
+        button.addEventListener('click', async () => {
+          const id = Number(button.dataset.id);
+          const isActive = button.dataset.active === 'true';
+          if (!confirm(`¿Deseas ${isActive ? 'deshabilitar' : 'habilitar'} este usuario?`)) return;
+          try {
+            await window.appDB.setUserStatus(id, !isActive);
+            showToast(`Usuario ${isActive ? 'deshabilitado' : 'habilitado'} correctamente.`, 'success');
+            await renderUsers();
+          } catch (error) {
+            showToast(error.message, 'error');
+          }
+        });
+      });
+
+      dom.usersTableBody.querySelectorAll('.btn-delete-user').forEach((button) => {
+        button.addEventListener('click', async () => {
+          const id = Number(button.dataset.id);
+          const user = users.find((item) => item.id === id);
+          if (!confirm(`¿Estás seguro de eliminar al usuario "${user?.name || ''}"? Esta acción no se puede deshacer.`)) return;
+          try {
+            await window.appDB.deleteUser(id);
+            showToast('Usuario eliminado correctamente.', 'success');
+            await renderUsers();
+          } catch (error) {
+            showToast(error.message, 'error');
+          }
+        });
+      });
     } catch (error) {
       showToast(error.message, 'error');
     }
@@ -1344,6 +1408,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   dom.btnNewUser?.addEventListener('click', () => {
     if (!window.authService.isAdmin()) return;
     dom.userForm.reset();
+    dom.userId.value = '';
+    dom.userPassword.required = true;
+    dom.userPassword.placeholder = '';
+    dom.userModalTitle.textContent = 'Nuevo Usuario';
+    dom.btnSubmitUser.textContent = 'Crear Usuario';
     dom.userErrorMsg.style.display = 'none';
     dom.userRole.value = 'FACTURADOR';
     openModal(dom.userModal);
@@ -1356,15 +1425,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     event.preventDefault();
     dom.userErrorMsg.style.display = 'none';
     try {
-      await window.appDB.createUser({
+      const userData = {
         name: dom.userName.value.trim(),
         username: dom.userUsername.value.trim(),
         password: dom.userPassword.value,
         role: dom.userRole.value
-      });
+      };
+      if (dom.userId.value) {
+        await window.appDB.updateUser(dom.userId.value, userData);
+        showToast('Usuario actualizado correctamente.', 'success');
+      } else {
+        await window.appDB.createUser(userData);
+        showToast('Usuario creado correctamente.', 'success');
+      }
       closeModal(dom.userModal);
       dom.userForm.reset();
-      showToast('Usuario creado correctamente.', 'success');
       await renderUsers();
     } catch (error) {
       dom.userErrorMsg.textContent = error.message;

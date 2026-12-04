@@ -480,6 +480,8 @@
               <th>Usuario</th>
               <th>Rol</th>
               <th>Creado</th>
+              <th>Estado</th>
+              <th style="text-align: right;">Acciones</th>
             </tr>
           </thead>
           <tbody id="usersTableBody"></tbody>
@@ -532,10 +534,11 @@
   <div class="modal-backdrop" id="userModal">
     <div class="modal-box" style="max-width: 480px;">
       <div class="modal-header">
-        <h3 class="modal-title">Nuevo Usuario</h3>
+        <h3 class="modal-title" id="userModalTitle">Nuevo Usuario</h3>
         <button class="modal-close-btn" id="closeUserModalBtn">&times;</button>
       </div>
       <form id="userForm" style="display: flex; flex-direction: column; gap: 1rem;">
+        <input type="hidden" id="userId">
         <div class="form-group">
           <label for="userName">Nombre completo *</label>
           <input type="text" id="userName" class="form-control" required>
@@ -545,8 +548,8 @@
           <input type="text" id="userUsername" class="form-control" autocomplete="username" required>
         </div>
         <div class="form-group">
-          <label for="userPassword">Contraseña *</label>
-          <input type="password" id="userPassword" class="form-control" minlength="6" autocomplete="new-password" required>
+          <label for="userPassword">Contraseña</label>
+          <input type="password" id="userPassword" class="form-control" minlength="6" autocomplete="new-password" placeholder="Dejar vacío para conservar la contraseña">
         </div>
         <div class="form-group">
           <label for="userRole">Rol *</label>
@@ -558,7 +561,7 @@
         <div id="userErrorMsg" style="color: #fb7185; font-size: 0.85rem; display: none;"></div>
         <div style="display: flex; gap: 0.75rem;">
           <button type="button" class="btn-secondary" id="btnCancelUser" style="flex: 1;">Cancelar</button>
-          <button type="submit" class="btn-primary" style="flex: 1; justify-content: center;">Crear Usuario</button>
+          <button type="submit" class="btn-primary" id="btnSubmitUser" style="flex: 1; justify-content: center;">Crear Usuario</button>
         </div>
       </form>
     </div>

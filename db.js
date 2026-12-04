@@ -92,6 +92,21 @@ class Database {
     return this.request('/users', { method: 'POST', body: JSON.stringify(user) });
   }
 
+  updateUser(id, user) {
+    return this.request(`/users/${id}`, { method: 'PUT', body: JSON.stringify(user) });
+  }
+
+  setUserStatus(id, isActive) {
+    return this.request(`/users/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive })
+    });
+  }
+
+  deleteUser(id) {
+    return this.request(`/users/${id}`, { method: 'DELETE' });
+  }
+
   async exportBackup() {
     const [products, invoices, settings] = await Promise.all([
       this.getAllProducts(),
